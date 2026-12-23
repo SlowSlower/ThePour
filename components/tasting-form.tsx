@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { format } from "date-fns";
 import { supabase } from "@/lib/supabase/client";
 import { getErrorMessage } from "@/lib/utils";
 import { fetchColumnSuggestions, fetchTagSuggestions } from "@/lib/queries";
@@ -53,7 +54,8 @@ interface TastingFormProps {
 }
 
 function todayString() {
-  return new Date().toISOString().slice(0, 10);
+  // Local date, not UTC: toISOString() would give yesterday before 9am in KST.
+  return format(new Date(), "yyyy-MM-dd");
 }
 
 const CATEGORY_OPTIONS: Category[] = ["wine", "whiskey", "other"];
@@ -181,7 +183,9 @@ export function TastingForm({
         vintage_or_age: vintageOrAge.trim() || null,
         abv: abv.trim() ? Number(abv) : null,
         rating,
-        tasted_on: tastedOn,
+        // The column is not null, so a cleared date falls back to the existing
+        // value (edit) or today (create).
+        tasted_on: tastedOn || initial?.tasted_on || todayString(),
         purchased_on: purchasedOn || null,
         purchase_place: purchasePlace.trim() || null,
         purchase_price: purchasePrice.trim() ? Number(purchasePrice) : null,
